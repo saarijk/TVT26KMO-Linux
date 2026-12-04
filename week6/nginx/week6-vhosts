@@ -1,0 +1,33 @@
+# Site 1: HTTP and HTTPS
+server {
+	listen 80;
+	listen [::]:80;
+	listen 443 ssl;
+	listen [::]:443 ssl;
+	server_name srv091.dyn.oulu.net;
+
+	ssl_certificate /etc/ssl/dyn-oulu/dyn.oulu.net.pem;
+	ssl_certificate_key /etc/ssl/dyn-oulu/dyn.oulu.net.key;
+	ssl_protocols TLSv1.2 TLSv1.3;
+
+	root /var/www/srv091;
+	index index.html;
+
+	location / {
+		try_files $uri $uri/ =404;
+	}
+}
+
+# Site 2: HTTP only
+server {
+	listen 80;
+	listen [::]:80;
+	server_name fip-86-50-23-104.kaj.poutavm.fi;
+
+	root /var/www/fip;
+	index index.html;
+
+	location / {
+		try_files $uri $uri/ =404;
+	}
+}

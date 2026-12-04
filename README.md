@@ -71,12 +71,18 @@ Deployed to Server A, since the chat writes to MariaDB and Server B's database i
 
 Done on Server B (`86.50.23.104`).
 
+**Task A: Docker and SearXNG**
 - SearXNG: `searxng/searxng:latest` in Docker, published as `127.0.0.1:8080:8080` (Docker proxy), memory limited to 512 MB, restart policy `unless-stopped`
 - Reverse proxy: Nginx `location ^~ /salainenhakukone/` forwards to the container
-- Screenshots: `week6/` (`docker ps`, `docker stats`, `ss`)
-- Page: http://86.50.23.104/viikko6/
+- Screenshots: `week6/` (`docker ps`, `docker stats`, `ss`) and http://86.50.23.104/viikko6/
+- SearXNG: http://86.50.23.104/salainenhakukone/
 
-### How the container was started
+**Task B: DNS, HTTPS and virtual hosts**
+- `srv091.dyn.oulu.net` points to `86.50.23.104` (HTTP and HTTPS)
+- `fip-86-50-23-104.kaj.poutavm.fi` is a second, HTTP-only site on the same server
+- Config and pages: `week6/nginx/` and `week6/sites/`
+
+### Task A: How the container was started
 
 ```bash
 sudo docker run -d --name searxng \
@@ -98,7 +104,7 @@ sudo docker run -d --name searxng \
 | `-v ...` | keep settings and cache on disk |
 | `SEARXNG_BASE_URL` | tells SearXNG its public address includes `/salainenhakukone/` |
 
-### Nginx reverse proxy
+### Task A: Nginx reverse proxy
 
 Added inside the `server { }` block of `/etc/nginx/sites-available/default`:
 
@@ -117,3 +123,32 @@ location ^~ /salainenhakukone/ {
     proxy_set_header X-Script-Name /salainenhakukone;
 }
 ```
+
+### Task B: DNS name
+
+I chose `srv091.dyn.oulu.net` from the course list and marked it as taken. The name is updated with a request to the Hurricane Electric dynamic DNS service (`https://dyn.dns.he.net/nic/update`) that sends the hostname, the name's password and the server's public IP (`86.50.23.104`). The password was typed into a shell variable with `read -s`, so it is not stored in the repository or in shell history. The server's answer was `good 86.50.23.104`, and `nslookup srv091.dyn.oulu.net` returns the same IP.
+
+### Task B: HTTPS with the wildcard certificate
+
+- The wildcard certificate (`*.dyn.oulu.net`, issued by Let's Encrypt, valid until 23 February 2027) comes from the course link.
+- I listed the archive before extracting it, and checked that the key matches the certificate by comparing their public-key hashes.
+- Installed to `/etc/ssl/dyn-oulu/`: the certificate is `644`, the private key is `600` and owned by root. The key is **not** in this repository.
+- TCP 443 is open in the cPouta security group.
+
+### Task B: two virtual hosts
+
+One Nginx, two `server` blocks (`week6/nginx/week6-vhosts`). Nginx chooses the site by the hostname in the request.
+
+| Name | Protocols | Document root | Content |
+|---|---|---|---|
+| `srv091.dyn.oulu.net` | HTTP and HTTPS | `/var/www/srv091` | `week6/sites/srv091/index.html` |
+| `fip-86-50-23-104.kaj.poutavm.fi` | HTTP only | `/var/www/fip` | `week6/sites/fip/index.html` |
+
+The two sites have different document roots and different HTML. The grading text also lists a bullet for the same page behind both names; because the task text asks for different content, I served different pages.
+
+Requests by plain IP still go to the original default site, so `/viikko2/`, `/viikko4/`, `/viikko6/` and `/salainenhakukone/` are unchanged.
+
+### Problems and fixes
+
+- A wrong digit in the `fip-...` `server_name` made Nginx fall back to the default site. `nginx -T | grep server_name` showed the loaded name, and fixing the typo solved it.
+- Updating packages restarted services on B. I checked that replication and Week 2 were still healthy afterwards.
