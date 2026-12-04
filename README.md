@@ -9,6 +9,7 @@ Course assignments for Linux server administration (cPouta/OpenStack).
 - `week3/` — server status report script + cron
 - `week4/` — server cloning, hourly backups, MariaDB replication
 - `week5/` — LLM chat with CI/CD (separate repository: https://github.com/saarijk/TVT26KMO-Linux-LLM)
+- `week6/` — Docker + SearXNG, DNS and HTTPS (Server B)
 
 ## Week 4 — Server cloning, backups and replication
 
@@ -65,3 +66,54 @@ Built in its own repository, because GitHub Actions only reads workflows from th
 - Repository: https://github.com/saarijk/TVT26KMO-Linux-LLM
 
 Deployed to Server A, since the chat writes to MariaDB and Server B's database is a read-only replica.
+
+## Week 6: Docker, SearXNG, DNS and HTTPS
+
+Done on Server B (`86.50.23.104`).
+
+- SearXNG: `searxng/searxng:latest` in Docker, published as `127.0.0.1:8080:8080` (Docker proxy), memory limited to 512 MB, restart policy `unless-stopped`
+- Reverse proxy: Nginx `location ^~ /salainenhakukone/` forwards to the container
+- Screenshots: `week6/` (`docker ps`, `docker stats`, `ss`)
+- Page: http://86.50.23.104/viikko6/
+
+### How the container was started
+
+```bash
+sudo docker run -d --name searxng \
+  --restart unless-stopped \
+  --memory 512m \
+  -p 127.0.0.1:8080:8080 \
+  -v /opt/searxng/config:/etc/searxng \
+  -v /opt/searxng/data:/var/cache/searxng \
+  -e SEARXNG_BASE_URL=http://86.50.23.104/salainenhakukone/ \
+  searxng/searxng:latest
+```
+
+| Option | Purpose |
+|---|---|
+| `-d` | run in the background |
+| `--restart unless-stopped` | start again after a reboot or crash |
+| `--memory 512m` | memory limit, so it can't starve MariaDB |
+| `-p 127.0.0.1:8080:8080` | publish through Docker's proxy, on localhost only (Nginx is the only way in) |
+| `-v ...` | keep settings and cache on disk |
+| `SEARXNG_BASE_URL` | tells SearXNG its public address includes `/salainenhakukone/` |
+
+### Nginx reverse proxy
+
+Added inside the `server { }` block of `/etc/nginx/sites-available/default`:
+
+```nginx
+location = /salainenhakukone {
+    return 301 /salainenhakukone/;
+}
+
+location ^~ /salainenhakukone/ {
+    proxy_pass http://127.0.0.1:8080/;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Scheme $scheme;
+    proxy_set_header X-Script-Name /salainenhakukone;
+}
+```

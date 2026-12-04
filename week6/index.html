@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Week 6: Docker and SearXNG</title>
+  <style>
+    body { max-width: 800px; margin: 40px auto; padding: 0 20px; font-family: system-ui, sans-serif; line-height: 1.6; background: #f0f4f8; color: #203040; }
+    main { background: #eef3e5; padding: 32px 40px; border-radius: 8px; }
+    h1 { color: #2d4600; border-bottom: 2px solid #1b2a00; padding-bottom: 8px; }
+    h2 { color: #5a8d00; }
+    img { max-width: 100%; border: 1px solid #c9d6b8; border-radius: 4px; }
+    code { background: #eef2f6; padding: 0 0.25rem; border-radius: 4px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Week 6: Docker and SearXNG</h1>
+  <p>SearXNG runs in a Docker container and is published through Docker's proxy on
+  <code>127.0.0.1:8080</code>. Nginx reverse-proxies <code>/salainenhakukone/</code> to it.</p>
+  <p><a href="/salainenhakukone/">Open SearXNG</a></p>
+
+  <h2>docker ps, docker stats and docker proxy on port 8080</h2>
+  <img src="terminal.png" alt="Terminal showing docker ps, docker stats and docker-proxy on 127.0.0.1:8080">
+
+  <h2>SearXNG in the browser</h2>
+  <img src="browser.png" alt="SearXNG start page at /salainenhakukone/">
+  <img src="browser-search.png" alt="SearXNG search results">
+</main>
+</body>
+</html>
