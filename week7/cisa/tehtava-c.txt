@@ -1,0 +1,44 @@
+Week 7, Task C: Two actively exploited vulnerabilities from the CISA KEV catalog
+Source: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+Both of these could realistically be on a Linux server at a Finnish company. The first one is inside the operating system itself. The second one is in a web application server that people often run on Linux.
+
+1. Linux kernel BPF reuseport use-after-free => CVE-2026-52910
+
+What's the flaw:
+This is a bug in the Linux kernel, the core part of the operating system. It happens in a piece of code called BPF, which lets programs filter network traffic. Specifically, it's in the part that handles groups of network sockets sharing a port.
+
+Here's the problem: if a filter program is being removed or swapped out at the same moment another thread is sending a network packet through that group, the kernel frees the program's memory too early, and then still tries to use it. That's called a "use-after-free," and it's a type of memory corruption.
+
+To exploit this, an attacker needs to already have some kind of access to the server; for example, a normal user account, or code running inside a hacked web application. They can then use this memory corruption to gain higher privileges, possibly root (full control). So this bug doesn't let someone in from the internet by itself, but it turns a small foothold into complete control of the server.
+
+When it was published / exploited:
+The CVE was published on 19 June 2026. CISA added it to the KEV catalog on 9 December 2026, and there's a public exploit referenced in Red Hat's bug report.
+
+When a fix became available:
+The fix: the kernel now waits a bit (an "RCU grace period") before freeing the filter program was published together with the CVE on 19 June 2026 in the stable kernel source trees. Linux distributions then shipped it as updated kernel packages. The server needs a reboot (or a live patch) to actually run the fixed kernel.
+
+2. GeoServer WFS XML injection - CVE-2026-120705
+
+What's the flaw:
+GeoServer is a Java server that organizations use to publish map and geographic data. This bug is an XML injection flaw, meaning an attacker can slip specially crafted XML content into a query and make the server do things it shouldn't.
+
+An unauthenticated attacker (no login needed) can send a specially crafted ID value to the WFS 2.0 "GetFeatureById" query. This makes the server read local text files that the GeoServer process can Access. For example, configuration files containing credentials, or fetch web addresses chosen by the attacker.
+
+CISA notes that it can be chained with other GeoServer flaws (for example CVE-2026-129243, an authorization bypass) to achieve unauthenticated remote code execution, meaning the attacker can run their own commands on the server.
+
+When it was published / exploited:
+Published in late November 2026. CISA added it to the KEV catalog on 27 November 2026, and security vendors report that attackers were already exploiting it in the wild.
+
+When a fix became available:
+Fixed versions are GeoServer 2.27.7, 2.28.6 and 3.0.2 (together with GeoTools 33.7, 34.6 and 35.2), released together with the security advisory in late November 2026. Until a server can be updated, WFS access should be limited to trusted networks.
+
+Sources:
+
+CISA Known Exploited Vulnerabilities Catalog
+
+CVE records and NVD for CVE-2026-52910 and CVE-2026-120705
+
+Red Hat bug 2490779 (CVE-2026-52910)
+
+GeoServer security advisory GHSA-39mw-5chv-jh47 and release pages

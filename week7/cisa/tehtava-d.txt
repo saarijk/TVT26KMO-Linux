@@ -1,0 +1,30 @@
+Week 7, Task D: One Node.js and one Nginx vulnerability (CVSS above 8, published within the last 3 years)
+Source: https://www.cvedetails.com/ (Nodejs vendor 12113, F5 Nginx Open Source product 171748)
+
+1. Node.js (undici) => CVE-2026-109829
+
+CVSS score: 9.1 (critical). Published: 15 October 2026.
+
+What it is:
+undici is the HTTP client library that Node.js applications use when they make web requests (things like fetch()). In versions 7.0.0 to 7.30.0 and 8.0.0 to 8.12.1, there's a problem when an application uses undici's redirect handling together with its response cache and a shared cache store.
+
+Here's what goes wrong: when a request gets redirected to a different server, the cache still files the response under the original URL instead of the new one. So a response that actually came from a different server ends up stored under the original, trusted URL.
+
+What it can cause:
+Cache poisoning: an attacker who controls where a redirect from a trusted URL points can get their own content stored under the trusted URL and served to later users. The same mix-up can also make a private response meant for one user get stored under the original URL and shown to a later, unauthenticated caller, which leaks private data. Only applications that use this exact combination (shared cache plus redirect handling) are affected.
+
+Fix: undici 7.30.1 or 8.12.2 (or newer). Workarounds are to use a separate cache per server, or disable shared caching on requests that may be redirected.
+
+2. Nginx - CVE-2026-123633
+
+CVSS score: 9.2 (critical). Published: 18 November 2026. Its EPSS score (probability of exploitation) was listed at about 19 percent, which is high.
+
+What it is:
+Nginx is a very common web server and reverse proxy. It sits in front of websites and passes requests along to backend servers. This bug is a use-after-free memory error in the Nginx worker process.
+
+It appears when Nginx is configured to accept HTTP/2 connections from clients and proxy those requests to a backend server, and a specially crafted request arrives while the worker is running low on available connections (worker_connections). The worker then uses memory that has already been freed.
+
+What it can cause:
+A remote attacker, without logging in, can crash the Nginx worker process and disrupt the website (denial of service). On systems where ASLR (memory address randomization) is disabled, or where the attacker can get around it, the memory corruption may even allow the attacker to run their own code on the server. A normal reverse proxy setup with HTTP/2 is exactly the kind of configuration affected.
+
+Fix: update Nginx to the fixed version named in F5's security advisory for this CVE. Software versions that have reached end of technical support are not evaluated by F5, so old versions must be upgraded rather than patched.
